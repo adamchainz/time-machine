@@ -1,8 +1,3 @@
-ci:
-  autoupdate_schedule: monthly
-  skip:
-  - clang-format
-
 default_language_version:
   python: python3.14
 
