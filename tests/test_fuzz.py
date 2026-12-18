@@ -9,7 +9,7 @@ import warnings
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from unittest import mock
-from zoneinfo import ZoneInfo
+from zoneinfo import TZPATH, ZoneInfo
 
 import pytest
 from hypothesis import assume, given, settings
@@ -37,6 +37,16 @@ MAX_TIMESTAMP = MAX_DATETIME.replace(tzinfo=dt.UTC).timestamp()
 # timestamps inconsistent with datetime arithmetic. They're only installed on
 # some systems.
 zoneinfos = st.timezones().filter(lambda tz: not tz.key.startswith("right/"))
+
+
+def in_system_tz_database(key: str) -> bool:
+    return any(os.path.isfile(os.path.join(path, key)) for path in TZPATH)
+
+
+# Zones that libc can apply via TZ. zoneinfo also finds zones in the tzdata
+# package, which can have names the system lacks, such as the legacy links
+# that Ubuntu 26.04 moved to the optional tzdata-legacy package.
+system_zoneinfos = zoneinfos.filter(lambda tz: in_system_tz_database(tz.key))
 
 naive_datetimes = st.datetimes(min_value=MIN_DATETIME, max_value=MAX_DATETIME)
 # Imaginary datetimes (those in a DST gap, which never occurred in their zone)
@@ -172,7 +182,7 @@ def test_move_to(first, second):
     # Past 2038, some platforms' time functions stop applying zones' POSIX DST
     # rules, diverging from zoneinfo.
     destination=st.datetimes(min_value=MIN_DATETIME, max_value=dt.datetime(2038, 1, 1)),
-    tz=zoneinfos,
+    tz=system_zoneinfos,
 )
 def test_localtime_and_gmtime_match_datetime(destination, tz):
     aware = destination.replace(tzinfo=tz)
@@ -607,7 +617,7 @@ def test_unambiguous_local():
 @settings(deadline=None)
 @given(
     destination=st.datetimes(min_value=MIN_DATETIME, max_value=dt.datetime(2038, 1, 1)),
-    tz=zoneinfos,
+    tz=system_zoneinfos,
     mode=st.sampled_from(list(time_machine.NaiveMode)),
 )
 def test_naive_datetime_modes(destination, tz, mode):

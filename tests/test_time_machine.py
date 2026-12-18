@@ -1417,11 +1417,16 @@ def test_uuid_after_travel(generate, time_from):
     Travelling to the future should not leave the uuid module stuck there
     after time travel has stopped.
     """
+    # Compare against a value from before travel, rather than the current
+    # time, because the system UUID generator can lag behind it, such as by
+    # two hours on Ubuntu 26.04, where uuidd runs with --cont-clock.
+    before = time_from(generate())
+
     with time_machine.travel(dt.datetime(2056, 2, 6, 14, 3, 21), tick=False):
         generate()
 
-    now = dt.datetime.now(dt.UTC).replace(tzinfo=None)
-    assert abs(time_from(generate()) - now) < dt.timedelta(seconds=10)
+    after = time_from(generate())
+    assert before <= after < before + dt.timedelta(seconds=10)
 
 
 @pytest.mark.parametrize(("generate", "time_from"), uuid_generators)
