@@ -494,7 +494,6 @@ For example:
 
     import time_machine
 
-
     with time_machine.travel(...):
         if time_machine.escape_hatch.is_travelling():
             print("We need to go back to the future!")
